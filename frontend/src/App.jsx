@@ -16,7 +16,7 @@ import DisplayCart from './DisplayCart.jsx';
 // 2. App shell and public login
 export default function App() {
   return <AuthProvider><main className="app-container">
-    <h1>My Bookstore Frontend</h1>
+    <h1>Our Bookstore Frontend</h1>
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route element={<ProtectedRoute />}><Route path="*" element={<SignedInBookApp />} /></Route>

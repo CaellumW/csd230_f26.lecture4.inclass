@@ -13,30 +13,22 @@ import java.util.List;
 import org.springframework.security.core.GrantedAuthority;
 import java.util.Collection;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Value;
 
 @Component
 public class JwtUtil {
-    private final String secret_key = "Q1NEMjMwIExFQ1RVUkU0IFBVQkxJQyBDTEFTU1JPT00gREVNTyBLRVkgLSBOT1QgQSBTRUNSRVQgLSBORVZFUiBQUk9EVUNUSU9O";
+    private final String secret_key;
     private long accessTokenValidity = 60*60*1000;
     private final JwtParser jwtParser;
     private final String TOKEN_HEADER = "Authorization";
     private final String TOKEN_PREFIX = "Bearer ";
-    public JwtUtil(){
+
+    public JwtUtil(@Value("${app.jwt.secret}") String secretKey){
+        this.secret_key = secretKey;
         this.jwtParser = Jwts.parser().setSigningKey(secret_key);
     }
-    //    public String createToken(User user) {
-//        Claims claims = Jwts.claims().setSubject(user.getUsername());
-//        claims.put("firstName",user.getFirstName());
-//        claims.put("lastName",user.getLastName());
-//        Date tokenCreateTime = new Date();
-//        Date tokenValidity = new Date(tokenCreateTime.getTime() + accessTokenValidity);
-//        return Jwts.builder()
-//                .setClaims(claims)
-//                .setExpiration(tokenValidity)
-//                .signWith(SignatureAlgorithm.HS256, secret_key)
-//                .compact();
-//    }
-// Inside JwtUtil class, update createToken:
+
+
     public String createToken(String username, Collection<? extends GrantedAuthority> authorities) {
         Claims claims = Jwts.claims().setSubject(username);
 

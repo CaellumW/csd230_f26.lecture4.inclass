@@ -1,6 +1,4 @@
 package csd230.lab1.config;
-
-
 import csd230.lab1.auth.JwtAuthorizationFilter; // NEW
 import csd230.lab1.services.CustomUserDetailsService;
 import org.springframework.context.annotation.Bean;
@@ -18,6 +16,9 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter; // NEW
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
+import java.util.Arrays;
 
 
 @Configuration
@@ -42,9 +43,22 @@ public class WebSecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, Environment environment) throws Exception {
+        boolean render = environment.acceptsProfiles(Profiles.of("render"));
         http
+
                 .authorizeHttpRequests((requests) -> requests
+                                .requestMatchers(request -> render && request.getRequestURI().startsWith("/h2-console")).denyAll()
+                                .requestMatchers(request -> render
+                                        && ("GET".equals(request.getMethod()) || "HEAD".equals(request.getMethod()))
+                                        && (Arrays.asList(RenderSpaConfig.DOCUMENT_PATHS).contains(request.getRequestURI())
+                                        || request.getRequestURI().equals("/index.html")
+                                        || request.getRequestURI().equals("/favicon.svg")
+                                        || request.getRequestURI().equals("/icons.svg")
+                                        || request.getRequestURI().startsWith("/assets/"))).permitAll()
+
+// KEEP all existing rules, including the original .anyRequest().authenticated(),
+// JWT filter, API error handling, MVC form login/logout and CSRF configuration.
                         // 1. Allow public access to specific endpoints
                         .requestMatchers(
                                 "/h2-console/**",

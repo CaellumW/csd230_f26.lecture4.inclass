@@ -1,15 +1,15 @@
 name: Verify and deploy
 on:
   push:
-    branches: [main]
+    branches: [lab7-cloud-deployment]
   pull_request:
-    branches: [main]
+    branches: [lab7-cloud-deployment]
 permissions:
   contents: read
 jobs:
   deploy:
     needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/lab7-cloud-deployment'
     runs-on: ubuntu-latest
     steps:
       - name: Request the tested commit from this service's private hook

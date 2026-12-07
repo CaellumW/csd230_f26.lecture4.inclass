@@ -1,5 +1,4 @@
 package csd230.lab1.config;
-
 import csd230.lab1.auth.JwtAuthorizationFilter; // NEW
 import csd230.lab1.services.CustomUserDetailsService;
 import org.springframework.context.annotation.Bean;
@@ -19,21 +18,25 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
-
 import java.util.Arrays;
 
 
 @Configuration
 @EnableWebSecurity
 public class WebSecurityConfig {
+
+
     private final CustomUserDetailsService userDetailsService;
     private final JwtAuthorizationFilter jwtAuthorizationFilter; // NEW: Added
+
+
 
     public WebSecurityConfig(CustomUserDetailsService userDetailsService, JwtAuthorizationFilter jwtAuthorizationFilter) {
         this.userDetailsService = userDetailsService;
         this.jwtAuthorizationFilter = jwtAuthorizationFilter;
     }
 
+    // NEW: AuthenticationManager is needed by AuthController to verify login credentials
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration) throws Exception {
         return authenticationConfiguration.getAuthenticationManager();
@@ -43,45 +46,53 @@ public class WebSecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http, Environment environment) throws Exception {
         boolean render = environment.acceptsProfiles(Profiles.of("render"));
         http
+
                 .authorizeHttpRequests((requests) -> requests
-                        .requestMatchers(request -> render && request.getRequestURI().startsWith("/h2-console")).denyAll() //keep
-                        .requestMatchers(request -> render
-                                && ("GET".equals(request.getMethod()) || "HEAD".equals(request.getMethod()))
-                                && (Arrays.asList(RenderSpaConfig.DOCUMENT_PATHS).contains(request.getRequestURI())
-                                || request.getRequestURI().equals("/index.html")
-                                || request.getRequestURI().equals("/favicon.svg")
-                                || request.getRequestURI().equals("/icons.svg")
-                                || request.getRequestURI().startsWith("/assets/"))).permitAll()
-                        .requestMatchers(
-                                "/h2-console/**",
-                                "/login", "/register",
-                                "/css/**", "/js/**",
-                                "/error").permitAll()
-                        .requestMatchers(
-                                "/v3/api-docs",
-                                "/v3/api-docs/**",
-                                "/swagger-ui/**",
-                                "/swagger-ui.html",
-                                "/v3/api-docs.yaml"
-                        ).permitAll()
-                        .requestMatchers(request -> !render
-                                && request.getRequestURI().startsWith("/api/rest/"))
-                        .permitAll()
-                        .requestMatchers(request -> render
-                                && "GET".equals(request.getMethod())
-                                && (request.getRequestURI().equals("/api/rest/books")
-                                || request.getRequestURI().equals("/api/rest/magazines")))
-                        .permitAll()
-                        .requestMatchers("/api/rest/auth/**").permitAll()
-                        .requestMatchers("/books/add", "/books/edit/**", "/books/delete/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/rest/carts/mine").hasAnyRole("USER", "ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/rest/carts/mine/products/*").hasAnyRole("USER", "ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/rest/carts/mine/products/*").hasAnyRole("USER", "ADMIN")
-                        .requestMatchers("/api/rest/carts", "/api/rest/carts/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/rest/**").hasAnyRole("USER", "ADMIN") // keep
-                        .requestMatchers("/api/rest/**").hasRole("ADMIN") //keep
-                        .anyRequest().authenticated()
+                                .requestMatchers(request -> render && request.getRequestURI().startsWith("/h2-console")).denyAll()
+                                .requestMatchers(request -> render
+                                        && ("GET".equals(request.getMethod()) || "HEAD".equals(request.getMethod()))
+                                        && (Arrays.asList(RenderSpaConfig.DOCUMENT_PATHS).contains(request.getRequestURI())
+                                        || request.getRequestURI().equals("/index.html")
+                                        || request.getRequestURI().equals("/favicon.svg")
+                                        || request.getRequestURI().equals("/icons.svg")
+                                        || request.getRequestURI().startsWith("/assets/"))).permitAll()
+
+// KEEP all existing rules, including the original .anyRequest().authenticated(),
+// JWT filter, API error handling, MVC form login/logout and CSRF configuration.
+                                // 1. Allow public access to specific endpoints
+                                .requestMatchers(
+                                        "/h2-console/**",
+                                        "/login", "/register",
+                                        "/css/**", "/js/**",
+                                        // "/api/rest/**", //REMOVING this line as we need to authorize it now
+                                        "/error").permitAll()
+                                // --- ADD THESE LINES FOR SWAGGER ---
+                                .requestMatchers(
+                                        "/v3/api-docs",          // The actual JSON data
+                                        "/v3/api-docs/**",       // Support for groups
+                                        "/swagger-ui/**",        // UI static resources
+                                        "/swagger-ui.html",      // UI entry point
+                                        "/v3/api-docs.yaml"      // YAML version
+                                ).permitAll()
+                                // NEW Rest auth end points so users can auth
+                                .requestMatchers("/api/rest/auth/**").permitAll()
+                                // ------------------------------------
+                                // 2. Admin only endpoints (CRUD operations on books)
+                                .requestMatchers("/books/add", "/books/edit/**", "/books/delete/**").hasRole("ADMIN")
+                                // NEW REST API Security (Requires Role)
+                                // Current-user JSON actions: controller resolves ownership from Principal.
+                                .requestMatchers(HttpMethod.GET, "/api/rest/carts/mine").hasAnyRole("USER", "ADMIN")
+                                .requestMatchers(HttpMethod.POST, "/api/rest/carts/mine/products/*").hasAnyRole("USER", "ADMIN")
+                                .requestMatchers(HttpMethod.DELETE, "/api/rest/carts/mine/products/*").hasAnyRole("USER", "ADMIN")
+                                // Original whole-cart CRUD is administrative, including list/by-ID reads.
+                                .requestMatchers("/api/rest/carts", "/api/rest/carts/**").hasRole("ADMIN")
+                                .requestMatchers(HttpMethod.GET, "/api/rest/**").hasAnyRole("USER", "ADMIN")
+                                .requestMatchers("/api/rest/**").hasRole("ADMIN")
+                                // 3. All other requests (view books, cart) require login
+                                .anyRequest().authenticated()
                 )
+                // NEW REST API Error Handling:
+                // If the URL starts with /api/rest/, return 401. Otherwise, redirect to /login.
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint((request, response, authException) -> {
                             if (request.getRequestURI().startsWith("/api/rest/")) {
@@ -103,25 +114,29 @@ public class WebSecurityConfig {
                         .permitAll()
                 );
 
-        if (!render) {
-            http.headers(headers ->
-                    headers.frameOptions(frameOptions -> frameOptions.disable()));
-        }
 
+        // Required for H2 Console to work with Spring Security (it uses frames)
+        http.headers(headers -> headers.frameOptions(frameOptions -> frameOptions.disable()));
+
+        // Disable CSRF for H2 Console (frames + no token support) and the REST API (non-browser clients cannot provide a token)
         http.csrf(csrf -> csrf
                 .ignoringRequestMatchers("/h2-console/**", "/api/rest/**")
         );
 
+
         return http.build();
     }
+
 
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
+
     @Bean
     public DaoAuthenticationProvider authenticationProvider() {
+        // FIX: Pass userDetailsService to the constructor
         DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider(userDetailsService);
         authProvider.setPasswordEncoder(passwordEncoder());
         return authProvider;

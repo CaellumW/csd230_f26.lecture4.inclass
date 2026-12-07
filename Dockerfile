@@ -1,4 +1,3 @@
-# Node builds React; Spring serves the compiled output.
 FROM node:22.23.2-bookworm-slim AS frontend
 WORKDIR /ui
 COPY frontend/package.json frontend/package-lock.json ./
@@ -12,9 +11,7 @@ COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
 RUN chmod +x mvnw
 COPY src/ src/
-# Merge dist into Spring resources; do not delete existing assets/templates.
 COPY --from=frontend /ui/dist/ src/main/resources/static/
-# Packaging only. The separate verification gate runs tests with H2.
 RUN ./mvnw -B -DskipTests package && cp target/*.jar /app/application.jar
 
 FROM eclipse-temurin:26-jre-noble AS runtime

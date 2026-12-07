@@ -14,6 +14,7 @@ public abstract class ProductEntity implements Serializable, SaleableItem {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    private Double price;
     @ManyToMany(mappedBy = "products")
     private Set<CartEntity> carts = new HashSet<>();
     @JsonIgnore
@@ -35,8 +36,15 @@ public abstract class ProductEntity implements Serializable, SaleableItem {
                 "} : "+super.toString();
     }
 
-    // --- ADD THIS METHOD —
-    // This allows Thymeleaf to access "${product.productType}" safely
+    @Override
+    public Double getPrice() {
+        return price;
+    }
+
+    public void setPrice(Double price) {
+        this.price = price;
+    }
+
     public String getProductType() {
         return this.getClass().getSimpleName();
     }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import api from './api.js';
 import useAuth from './useAuth.js';
+import { Navigate, useNavigate, useSearchParams } from 'react-router';
 
 export default function Login() {
     const { token, login } = useAuth();

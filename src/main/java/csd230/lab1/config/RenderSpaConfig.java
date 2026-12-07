@@ -10,7 +10,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Profile("render")
 public class RenderSpaConfig implements WebMvcConfigurer {
     public static final String[] DOCUMENT_PATHS = {
-            "/", "/inventory", "/add", "/magazines", "/login", "/cart"
+            "/", "/inventory", "/add", "/magazines", "/magazines/add", "/login", "/cart", "/addcolourgels", "/addbuildergels"
     };
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {

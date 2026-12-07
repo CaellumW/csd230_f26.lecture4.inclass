@@ -3,6 +3,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -15,7 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class RenderHostingTests {
     @Autowired MockMvc mvc;
     @Test void exactDocumentGetAndHeadPathsForwardWithoutReplacingMvcOrApi() throws Exception {
-        for (String p : new String[]{"/", "/inventory", "/add", "/magazines", "/login", "/cart"}) {
+        for (String p : new String[]{"/", "/inventory", "/add", "/magazines", "/login", "/cart", "/addcolourgels", "/addbuildergels"}) {
             mvc.perform(get(p)).andExpect(status().isOk()).andExpect(forwardedUrl("/index.html"));
             mvc.perform(head(p)).andExpect(status().isOk()).andExpect(forwardedUrl("/index.html"));
         }
@@ -25,3 +26,5 @@ class RenderHostingTests {
         mvc.perform(post("/inventory")).andExpect(status().isForbidden());
     }
 }
+
+// testing: "/", "/inventory", "/add", "/magazines", "/login", "/cart", "/addcolourgels", "/addbuildergels"

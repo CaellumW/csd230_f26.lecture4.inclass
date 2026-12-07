@@ -4,13 +4,11 @@ import { AuthContext } from './AuthContext.js';
 
 export default function AuthProvider({ children }) {
     const [token, setToken] = useState(() => localStorage.getItem('token'));
-
     useEffect(() => {
         function invalidSession() { setToken(null); }
         window.addEventListener('auth:invalid', invalidSession);
         return () => window.removeEventListener('auth:invalid', invalidSession);
     }, []);
-
     function login(nextToken) {
         if (typeof nextToken !== 'string' || !nextToken.trim()) throw new Error('Login did not return a token.');
         localStorage.setItem('token', nextToken);

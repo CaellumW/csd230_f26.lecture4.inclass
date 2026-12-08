@@ -11,7 +11,7 @@ COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
 RUN chmod +x mvnw
 COPY src/ src/
-COPY --from=frontend /frontend/dist/ src/main/resources/static/
+COPY --from=frontend /ui/dist/ src/main/resources/static/
 RUN ./mvnw -B -DskipTests package && cp target/*.jar /app/application.jar
 
 FROM eclipse-temurin:26-jre-noble AS runtime
